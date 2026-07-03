@@ -311,7 +311,6 @@
           haskell.enable = true;
           html.enable = true;
           lua.enable = true;
-          markdown.enable = true;
           nix.enable = true;
           python = {
             enable = true;
@@ -441,19 +440,6 @@
 
         notes = {
           todo-comments.enable = true;
-          obsidian = {
-            enable = true;
-            setupOpts = {
-              legacy_commands = false;
-              ui.enable = false;
-              workspaces = [
-                {
-                  name = "dp-notes";
-                  path = "/home/simon/git/dp-notes";
-                }
-              ];
-            };
-          };
         };
 
         terminal = {
