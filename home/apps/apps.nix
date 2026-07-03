@@ -18,7 +18,6 @@
     pkgs.octaveFull
     pkgs.pavucontrol
     pkgs.vlc
-    pkgs.wireshark
     pkgs.xournalpp
     pkgs.anki
   ];

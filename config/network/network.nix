@@ -1,6 +1,10 @@
 { ... }:
 
 {
+  imports = [
+    ./wireshark.nix
+  ];
+
   networking = {
     networkmanager.enable = true;
     hostName = "x13";
