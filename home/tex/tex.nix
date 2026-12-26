@@ -2,6 +2,12 @@
 
 {
   home.packages = [
-    pkgs.texlive.combined.scheme-full
+    (pkgs.texliveSmall.withPackages (ps: with ps; [
+      scheme-small
+      collection-latexextra
+      collection-fontsrecommended
+      collection-fontsextra
+      latexmk
+    ]))
   ];
 }

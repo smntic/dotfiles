@@ -1,8 +1,12 @@
-{ ... }:
+{ pkgs, ... }:
 
 {
   imports = [
     ./wireshark.nix
+  ];
+
+  environment.systemPackages = [
+    pkgs.mutagen
   ];
 
   networking = {
@@ -19,4 +23,6 @@
       X11Forwarding = true;
     };
   };
+
+  networking.firewall.allowedUDPPorts = [ 47998 49100 ];
 }

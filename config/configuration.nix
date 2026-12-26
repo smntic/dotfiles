@@ -18,6 +18,11 @@
     ./virtualization/virtualization.nix
   ];
 
+  nixpkgs.config.allowUnfree = true;
+  nixpkgs.config.permittedInsecurePackages = [
+    "firefox-esr-140-bin-unwrapped-140.17.0esr"
+  ];
+
   services.logind.settings.Login = {
     HandlePowerKey = "suspend";
   };

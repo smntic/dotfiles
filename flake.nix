@@ -20,6 +20,11 @@
     };
 
     cp-tool.url = "github:smntic/cp-tool";
+
+    workspace = {
+      url = "github:smntic/workspace";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = { nixpkgs, home-manager, ... }@inputs: {

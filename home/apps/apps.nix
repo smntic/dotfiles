@@ -17,8 +17,11 @@
     pkgs.obs-studio
     pkgs.octaveFull
     pkgs.pavucontrol
+    pkgs.tigervnc
     pkgs.vlc
     pkgs.xournalpp
-    pkgs.anki
+    pkgs.zotero
+
+    #pkgs.anki
   ];
 }

@@ -16,6 +16,7 @@
 
     # Wallpaper
     image = ./wallpapers/sunset_torii.jpg;
+    polarity = "dark";
 
     base16Scheme = {
       base00 = "#0f1423";

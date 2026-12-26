@@ -4,13 +4,14 @@
   imports = [
     ./cp_tool.nix
     ./precomp_bits.nix
+    ./workspace.nix
   ];
 
   home.packages = [
     # System information
     pkgs.btop
     pkgs.htop
-    pkgs.neofetch
+    pkgs.fastfetch
 
     # System tools
     pkgs.cloc

@@ -3,17 +3,34 @@
 {
   wayland.windowManager.hyprland.settings = {
     monitor = [
-      ", preferred, auto-left, 1"
-      "eDP-1, preferred, 0x0, 1"
-      "desc:Dell Inc. DELL P2719H 8ZMZ6R2, preferred, auto-right, 1"
+      {
+        output = "";
+        mode = "preferred";
+        position = "auto-left";
+        scale = 1;
+      }
+      {
+        output = "eDP-1";
+        mode = "preferred";
+        position = "0x0";
+        scale = 1;
+      }
+      {
+        output = "desc:Dell Inc. DELL P2719H 8ZMZ6R2";
+        mode = "preferred";
+        position = "auto-right";
+        scale = 1;
+      }
     ];
 
-    workspace = [
+    config.workspace = [
       "1, monitor:HDMI-A-1"
     ];
 
-    cursor = {
-      default_monitor = "HDMI-A-1";
+    config = {
+      cursor = {
+        default_monitor = "HDMI-A-1";
+      };
     };
   };
 }

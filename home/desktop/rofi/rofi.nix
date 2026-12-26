@@ -4,7 +4,7 @@
   programs.rofi = {
     enable = true;
 
-    extraConfig = {
+    settings = {
       monitor = -1;
 
       modi = "drun,run";

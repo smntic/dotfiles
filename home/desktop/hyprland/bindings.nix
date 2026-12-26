@@ -1,83 +1,22 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
-  # https://github.com/hyprwm/Hyprland/issues/2321#issuecomment-1583184411
-  moveWindowScript = pkgs.pkgs.writeShellScript "move_window" ''
-    MOVE_SIZE=''${1:?Missing size}
+  mkLuaInline = lib.generators.mkLuaInline;
 
-    MOVE_PARAMS_X=0
-    MOVE_PARAMS_Y=0
-
-    DIRECTION=''${2:?Missing move direction}
-    case $DIRECTION in
-    l)
-      MOVE_PARAMS_X=-$MOVE_SIZE
-      ;;
-    r)
-      MOVE_PARAMS_X=$MOVE_SIZE
-      ;;
-    u)
-      MOVE_PARAMS_Y=-$MOVE_SIZE
-      ;;
-    d)
-      MOVE_PARAMS_Y=$MOVE_SIZE
-      ;;
-    *)
-      return 1
-      ;;
-    esac
-
-    MOVE_TYPE=''${3:?Missing move type}
-    ACTIVE_WINDOW=$(hyprctl activewindow -j)
-    IS_FLOATING=$(echo "$ACTIVE_WINDOW" | ${pkgs.jq}/bin/jq .floating)
-
-    if [ "$MOVE_TYPE" = "move" ]; then
-      if [ "$IS_FLOATING" = "true" ]; then
-        hyprctl dispatch moveactive "$MOVE_PARAMS_X" "$MOVE_PARAMS_Y"
+  moveWin = dir: dx: dy: ''
+    (function()
+      local w = hl.get_active_window()
+      if not w then return end
+      if w.floating then
+        hl.dispatch(hl.dsp.window.move({ x = ${toString dx}, y = ${toString dy}, relative = true }))
       else
-        hyprctl dispatch movewindow "$DIRECTION"
-      fi
-    elif [ "$MOVE_TYPE" = "resize" ]; then
-      hyprctl dispatch resizeactive "$MOVE_PARAMS_X" "$MOVE_PARAMS_Y"
-    fi
+        hl.dispatch(hl.dsp.window.move({ direction = "${dir}" }))
+      end
+    end)
   '';
 
-  toggleFloatingScript = pkgs.pkgs.writeShellScript "toggle_floating" ''
-    ACTIVE_WINDOW=$(hyprctl activewindow -j)
-    IS_FLOATING=$(echo "$ACTIVE_WINDOW" | ${pkgs.jq}/bin/jq .floating)
-
-    if [ "$IS_FLOATING" = "true" ]; then
-      hyprctl dispatch focuswindow tiled
-    else
-      hyprctl dispatch focuswindow floating
-    fi
-  '';
-
-  earbudVolumeScript = pkgs.pkgs.writeShellScript "earbud_volume" ''
-    STEP=5
-    RATIO=1.4583
-    SINK=$(pactl get-default-sink)
-    DIR=''${1:?Missing direction}
-
-    # Get current right channel volume as percentage
-    RIGHT=$(pactl get-sink-volume "$SINK" | grep -oP '\d+(?=%)' | tail -1)
-
-    if [ "$DIR" = "up" ]; then
-      RIGHT=$((RIGHT + STEP))
-    elif [ "$DIR" = "down" ]; then
-      RIGHT=$((RIGHT - STEP))
-    else
-      exit 1
-    fi
-
-    LEFT=$(awk "BEGIN{printf \"%d\", $RIGHT * $RATIO}")
-
-    # Clamp left to 100% max if needed
-    [ "$LEFT" -gt 150 ] && LEFT=150
-    [ "$RIGHT" -lt 0 ] && RIGHT=0
-
-    pactl set-sink-volume "$SINK" "''${LEFT}%" "''${RIGHT}%"
-  '';
+  b  = keys: dispatcher: { _args = [ keys (mkLuaInline dispatcher) ]; };
+  bf = keys: dispatcher: flags: { _args = [ keys (mkLuaInline dispatcher) (mkLuaInline flags) ]; };
 in
   {
     home.packages = [
@@ -87,115 +26,111 @@ in
     ];
 
     wayland.windowManager.hyprland.settings = {
-      # Bindings
-      "$mod" = "SUPER";
-      "$alt_mod" = "ALT";
-
-      bindle = [
+      bind = [
         # Brightness control
-        ", XF86MonBrightnessUp, exec, brightnessctl s +10%"
-        ", XF86MonBrightnessDown, exec, brightnessctl s 10%-"
-        ", XF86AudioRaiseVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ -l 1"
-        ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-        ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-
-        # audio control for stupid unbalanced $12 earbuds from walmart
-        "SHIFT, XF86AudioRaiseVolume, exec, ${earbudVolumeScript} up"
-        "SHIFT, XF86AudioLowerVolume, exec, ${earbudVolumeScript} down"
+        (b "XF86MonBrightnessUp" ''hl.dsp.exec_cmd("brightnessctl s +10%")'')
+        (b "XF86MonBrightnessDown" ''hl.dsp.exec_cmd("brightnessctl s 10%-")'')
+        (b "XF86AudioRaiseVolume" ''hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ -l 1")'')
+        (b "XF86AudioLowerVolume" ''hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")'')
+        (b "XF86AudioMute" ''hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")'')
 
         # Move window
-        "$mod SHIFT, h, exec, ${moveWindowScript} 100 l move"
-        "$mod SHIFT, j, exec, ${moveWindowScript} 100 d move"
-        "$mod SHIFT, k, exec, ${moveWindowScript} 100 u move"
-        "$mod SHIFT, l, exec, ${moveWindowScript} 100 r move"
-
+        (b "SUPER + SHIFT + h" (moveWin "l" (-100) 0))
+        (b "SUPER + SHIFT + j" (moveWin "d" 0 100))
+        (b "SUPER + SHIFT + k" (moveWin "u" 0 (-100)))
+        (b "SUPER + SHIFT + l" (moveWin "r" 100 0))
+        
         # Resize window
-        "$mod $alt_mod, h, exec, ${moveWindowScript} 100 l resize"
-        "$mod $alt_mod, j, exec, ${moveWindowScript} 100 d resize"
-        "$mod $alt_mod, k, exec, ${moveWindowScript} 100 u resize"
-        "$mod $alt_mod, l, exec, ${moveWindowScript} 100 r resize"
-      ];
+        (b "SUPER + ALT + h" ''hl.dsp.window.resize({ x = -100, y = 0, relative = true })'')
+        (b "SUPER + ALT + j" ''hl.dsp.window.resize({ x = 0, y = 100, relative = true })'')
+        (b "SUPER + ALT + k" ''hl.dsp.window.resize({ x = 0, y = -100, relative = true })'')
+        (b "SUPER + ALT + l" ''hl.dsp.window.resize({ x = 100, y = 0, relative = true })'')
 
-      bindm = [
-        # Move/resize windows with mouse
-        "$mod, mouse:272, movewindow"
-        "$mod, mouse:273, resizewindow"
-      ];
-
-      bind = [
         # Kill active window
-        "$mod SHIFT, Q, killactive"
+        (b "SUPER + SHIFT + Q" ''hl.dsp.window.close()'')
 
         # Full screen active window
-        "$mod, F, fullscreen"
+        (b "SUPER + F" ''hl.dsp.window.fullscreen()'')
 
         # Run apps
-        "$mod, D, exec, uwsm app -- rofi -show drun"
-        "$mod, RETURN, exec, uwsm app -- kitty"
-        "$mod, W, exec, uwsm app -- firefox"
+        (b "SUPER + D" ''hl.dsp.exec_cmd("uwsm app -- rofi -show drun")'')
+        (b "SUPER + RETURN" ''hl.dsp.exec_cmd("uwsm app -- kitty")'')
+        (b "SUPER + W" ''hl.dsp.exec_cmd("uwsm app -- firefox")'')
 
         # Lock screen
-        "$alt_mod CTRL, l, exec, uwsm app -- hyprlock"
+        (b "ALT + CTRL + l" ''hl.dsp.exec_cmd("uwsm app -- hyprlock")'')
 
         # Move focus
-        "$mod, h, movefocus, l"
-        "$mod, l, movefocus, r"
-        "$mod, k, movefocus, u"
-        "$mod, j, movefocus, d"
+        (b "SUPER + h" ''hl.dsp.focus({ direction = "l" })'')
+        (b "SUPER + l" ''hl.dsp.focus({ direction = "r" })'')
+        (b "SUPER + k" ''hl.dsp.focus({ direction = "u" })'')
+        (b "SUPER + j" ''hl.dsp.focus({ direction = "d" })'')
 
         # Toggle window floating
-        "$mod SHIFT, SPACE, togglefloating"
+        (b "SUPER + SHIFT + SPACE" ''hl.dsp.window.float({ action = "toggle" })'')
 
         # Toggle focus between floating and tiled windows
-        "$mod, SPACE, exec, ${toggleFloatingScript}"
+        (b "SUPER + SPACE" ''
+          (function()
+            local w = hl.get_active_window()
+            if not w then return end
+            hl.dispatch(hl.dsp.window.cycle_next({
+              floating = not w.floating,
+              tiled = w.floating,
+            }))
+          end)
+        '')
 
         # Move focus between monitors
-        "$mod CTRL, h, focusmonitor, l"
-        "$mod CTRL, l, focusmonitor, r"
+        (b "SUPER + CTRL + h" ''hl.dsp.focus({ monitor = "l" })'')
+        (b "SUPER + CTRL + l" ''hl.dsp.focus({ monitor = "r" })'')
 
         # Move workspace between monitors
-        "$mod CTRL SHIFT, h, movecurrentworkspacetomonitor, l"
-        "$mod CTRL SHIFT, l, movecurrentworkspacetomonitor, r"
+        (b "SUPER + CTRL + SHIFT + h" ''hl.dsp.workspace.move({ monitor = "l" })'')
+        (b "SUPER + CTRL + SHIFT + l" ''hl.dsp.workspace.move({ monitor = "r" })'')
 
         # Switch workspace
-        "$mod, 1, workspace, 10"
-        "$mod, 2, workspace, 9"
-        "$mod, 3, workspace, 8"
-        "$mod, 4, workspace, 7"
-        "$mod, 5, workspace, 6"
-        "$mod, 6, workspace, 5"
-        "$mod, 7, workspace, 4"
-        "$mod, 8, workspace, 3"
-        "$mod, 9, workspace, 2"
-        "$mod, 0, workspace, 1"
+        (b "SUPER + 1" ''hl.dsp.focus({ workspace = 10 })'')
+        (b "SUPER + 2" ''hl.dsp.focus({ workspace = 9 })'')
+        (b "SUPER + 3" ''hl.dsp.focus({ workspace = 8 })'')
+        (b "SUPER + 4" ''hl.dsp.focus({ workspace = 7 })'')
+        (b "SUPER + 5" ''hl.dsp.focus({ workspace = 6 })'')
+        (b "SUPER + 6" ''hl.dsp.focus({ workspace = 5 })'')
+        (b "SUPER + 7" ''hl.dsp.focus({ workspace = 4 })'')
+        (b "SUPER + 8" ''hl.dsp.focus({ workspace = 3 })'')
+        (b "SUPER + 9" ''hl.dsp.focus({ workspace = 2 })'')
+        (b "SUPER + 0" ''hl.dsp.focus({ workspace = 1 })'')
 
         # Move window to workspace
-        "$mod SHIFT, 1, movetoworkspacesilent, 10"
-        "$mod SHIFT, 2, movetoworkspacesilent, 9"
-        "$mod SHIFT, 3, movetoworkspacesilent, 8"
-        "$mod SHIFT, 4, movetoworkspacesilent, 7"
-        "$mod SHIFT, 5, movetoworkspacesilent, 6"
-        "$mod SHIFT, 6, movetoworkspacesilent, 5"
-        "$mod SHIFT, 7, movetoworkspacesilent, 4"
-        "$mod SHIFT, 8, movetoworkspacesilent, 3"
-        "$mod SHIFT, 9, movetoworkspacesilent, 2"
-        "$mod SHIFT, 0, movetoworkspacesilent, 1"
+        (b "SUPER + SHIFT + 1" ''hl.dsp.window.move({ workspace = 10, follow = false })'')
+        (b "SUPER + SHIFT + 2" ''hl.dsp.window.move({ workspace = 9, follow = false })'')
+        (b "SUPER + SHIFT + 3" ''hl.dsp.window.move({ workspace = 8, follow = false })'')
+        (b "SUPER + SHIFT + 4" ''hl.dsp.window.move({ workspace = 7, follow = false })'')
+        (b "SUPER + SHIFT + 5" ''hl.dsp.window.move({ workspace = 6, follow = false })'')
+        (b "SUPER + SHIFT + 6" ''hl.dsp.window.move({ workspace = 5, follow = false })'')
+        (b "SUPER + SHIFT + 7" ''hl.dsp.window.move({ workspace = 4, follow = false })'')
+        (b "SUPER + SHIFT + 8" ''hl.dsp.window.move({ workspace = 3, follow = false })'')
+        (b "SUPER + SHIFT + 9" ''hl.dsp.window.move({ workspace = 2, follow = false })'')
+        (b "SUPER + SHIFT + 0" ''hl.dsp.window.move({ workspace = 1, follow = false })'')
 
         # Take screenshot
-        "$mod, Print, exec, hyprshot --clipboard-only -m region"
+        (b "SUPER + Print" ''hl.dsp.exec_cmd("hyprshot --clipboard-only -m region")'')
 
         # Wayscriber (screen annotation tool)
-        "$mod, A, exec, wayscriber --active"
+        (b "SUPER + A" ''hl.dsp.exec_cmd("wayscriber --active")'')
 
         # fcitx
-        "$mod, U, exec, fcitx5-remote -s keyboard-us"
-        "$mod, I, exec, fcitx5-remote -s pinyin"
-        "$mod, O, exec, fcitx5-remote -s mozc"
-        "$mod, P, exec, fcitx5-remote -s hangul"
+        (b "SUPER + U" ''hl.dsp.exec_cmd("fcitx5-remote -s keyboard-us")'')
+        (b "SUPER + I" ''hl.dsp.exec_cmd("fcitx5-remote -s pinyin")'')
+        (b "SUPER + O" ''hl.dsp.exec_cmd("fcitx5-remote -s mozc")'')
+        (b "SUPER + P" ''hl.dsp.exec_cmd("fcitx5-remote -s hangul")'')
 
         # laptop sleep
-        "$mod, End, exec, systemctl suspend"
+        (b "SUPER + End" ''hl.dsp.exec_cmd("systemctl suspend")'')
+
+        # Move/resize windows with mouse
+        (bf "SUPER + mouse:272" ''hl.dsp.window.drag()'' "{ mouse = true }")
+        (bf "SUPER + mouse:273" ''hl.dsp.window.resize()'' "{ mouse = true }")
       ];
     };
   }
-

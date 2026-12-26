@@ -1,4 +1,4 @@
-{ pkgs, inputs, config, ... }:
+{ pkgs, inputs, config, lib, ... }:
 
 {
   # clangd doesn't have standard library support anymore?
@@ -17,7 +17,7 @@
     '';
 
   imports = [
-    inputs.nvf.homeManagerModules.default
+    inputs.nvf.homeModules.default
   ];
 
   home.packages = [ pkgs.clang-tools pkgs.ripgrep pkgs.go ];
@@ -316,8 +316,6 @@
             enable = true;
             lsp.servers = ["pyright"];
           };
-          tailwind.enable = true;
-          ts.enable = true;
         };
 
         diagnostics.config = {
@@ -334,50 +332,83 @@
         statusline.lualine = {
           enable = true;
 
-          activeSection.a = [
-            ''
-              {
-                "mode",
-                icons_enabled = true,
-                separator = {
-                  left = "",
-                  right = ''
-                },
-              }
-            ''
-            ''
-              {
-                "",
-                draw_empty = true,
-                separator = { left = '', right = '' }
-              }
-            ''
-          ];
+          setupOpts.sections = {
+            lualine_a = map lib.generators.mkLuaInline [
+              ''
+                {
+                  "mode",
+                  icons_enabled = true,
+                  separator = {
+                    left = "",
+                    right = ''
+                  },
+                }
+              ''
+              ''
+                {
+                  "",
+                  draw_empty = true,
+                  separator = { left = '', right = '' }
+                }
+              ''
+            ];
 
-          activeSection.b = [
-            ''
-              {
-                "filetype",
-                colored = true,
-                icon_only = true,
-                icon = { align = 'left' }
-              }
-            ''
-            ''
-              {
-                "filename",
-                symbols = {modified = '*', readonly = ' '},
-                separator = {right = ''}
-              }
-            ''
-            ''
-              {
-                "",
-                draw_empty = true,
-                separator = { left = '', right = '' }
-              }
-            ''
-          ];
+            lualine_b = map lib.generators.mkLuaInline [
+              ''
+                {
+                  "filetype",
+                  colored = true,
+                  icon_only = true,
+                  icon = { align = 'left' },
+                  separator = {
+                    left = "",
+                    right = ""
+                  },
+                }
+              ''
+              ''
+                {
+                  "filename",
+                  symbols = {modified = '*', readonly = ' '},
+                  separator = {right = ''}
+                }
+              ''
+              ''
+                {
+                  "",
+                  draw_empty = true,
+                  separator = { left = '', right = '' }
+                }
+              ''
+            ];
+
+            lualine_x = map lib.generators.mkLuaInline [
+              ''
+                {
+                  "fileformat",
+                  separator = {
+                    left = "",
+                    right = ""
+                  },
+                }
+              ''
+            ];
+
+            lualine_z = map lib.generators.mkLuaInline [
+              ''
+                {
+                  "progress",
+                  separator = { left = '', right = "" }
+                }
+              ''
+              ''
+                {
+                  "location",
+                  separator = { left = "", right = "" }
+                }
+              ''
+            ];
+          };
         };
 
         autopairs.nvim-autopairs.enable = true;

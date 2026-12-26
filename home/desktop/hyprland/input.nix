@@ -3,10 +3,14 @@
 {
   wayland.windowManager.hyprland.settings = {
     gesture = [
-      "3, horizontal, workspace"
+      {
+        fingers = 3;
+        direction = "horizontal";
+        action = "workspace";
+      }
     ];
 
-    input = {
+    config.input = {
       # Global mouse config
       accel_profile = "flat";
 

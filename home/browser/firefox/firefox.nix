@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, config, ... }:
 
 {
   imports = [
@@ -10,6 +10,7 @@
 
   programs.firefox = {
     enable = true;
+    configPath = ".mozilla/firefox";
   };
 
   stylix.targets.firefox.profileNames = [ "default" ];

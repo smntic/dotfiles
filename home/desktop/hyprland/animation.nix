@@ -2,10 +2,35 @@
 
 {
   wayland.windowManager.hyprland.settings.animation = [
-    "windows, 1, 2, default"
-    "layers, 1, 2, default"
-    "fade, 1, 1, default"
-    "border, 1, 3, default"
-    "workspaces, 1, 3, default"
+    { 
+      leaf = "windows";
+      enabled = true;
+      speed = 2;
+      bezier = "default";
+    }
+    { 
+      leaf = "layers";
+      enabled = true;
+      speed = 2;
+      bezier = "default";
+    }
+    { 
+      leaf = "fade";
+      enabled = true;
+      speed = 1;
+      bezier = "default";
+    }
+    { 
+      leaf = "border";
+      enabled = true;
+      speed = 3;
+      bezier = "default";
+    }
+    { 
+      leaf = "workspaces";
+      enabled = true;
+      speed = 1;
+      bezier = "default";
+    }
   ];
 }

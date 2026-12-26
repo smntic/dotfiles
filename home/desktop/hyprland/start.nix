@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 let
   wacomFollowMonitor = pkgs.writeShellScriptBin "wacom-follow-monitor" ''
@@ -40,8 +40,28 @@ in
     ];
 
     wayland.windowManager.hyprland.settings = {
-      exec-once = ''${setupScript}'';
-      exec = ''${reloadScript}'';
+      on = [
+        {
+          _args = [
+            "hyprland.start"
+            (lib.generators.mkLuaInline ''
+            function()
+              hl.exec_cmd("${setupScript}")
+            end
+            '')
+          ];
+        }
+        {
+          _args = [
+            "config.reloaded"
+            (lib.generators.mkLuaInline ''
+            function()
+              hl.exec_cmd("${reloadScript}")
+            end
+            '')
+          ];
+        }
+      ];
     };
   }
 
